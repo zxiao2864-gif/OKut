@@ -1,4 +1,12 @@
-# OKut
+# OKut Claude（改版）
+
+> 本仓库是 [OAKunO/OKut](https://github.com/OAKunO/OKut) 的修改版，沿用 MIT 许可。Mac 版默认的 AI 由 Codex 换成本机 [Claude Code](https://code.claude.com/docs)。
+>
+> - 安装并登录 Claude Code 后，在「设置 → 模型配置」点「连接本机 Claude」。可选 Sonnet、Opus、Haiku。
+> - 制作 AI 画面时，命令在 Claude Code 沙箱中运行，默认只能写入任务文件夹。
+> - 改版使用独立的应用标识，关闭了官方自动更新。不要和原版同时打开。
+> - 下文提到的本机 Codex，在 Mac 版中均由 Claude 执行。为兼容旧草稿和 MCP 客户端，`codexTask` 等内部名称保持不变。用 GPT 或 DeepSeek API 制作画面时仍需要 Codex。Windows 预览版没有改动。
+
 
 一款面向口播和 AI 视频创作的开源 macOS 多轨剪辑器。用字格选择要保留的口播，自动生成独立字幕。在同一条时间线上编辑原片、AI 画面、音效和关键帧，也可以通过本地 MCP 操作草稿。
 

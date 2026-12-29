@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Sources/OKutCore/Resources'))
 import video_chat
+import live_claude
 import live_codex
 import model_gateway
 from stream_usage import LiveUsage, read_response
@@ -228,11 +229,12 @@ class ContextDeliveryTests(TestCase):
     def test_single_shot_at_local_and_cloud_transport(self):
         cloud = self.cloud_prompt()
         captured = []
-        async def transport(binary, task, prompt, directory, model, effort, sandbox, schema, reply, *rest):
+        async def transport(binary, task, prompt, directory, model, effort, sandbox, schema, reply, *rest, **options):
             captured.append(prompt)
             reply.write_text(json.dumps(dict(action="reply", message="完成检查")))
         with patch.dict(os.environ, OKUT_CHAT_PROVIDER="local", OKUT_AI_DOCUMENT=str(self.document)), \
-                patch.object(model_gateway, "codex_binary", return_value="test"), patch.object(live_codex, "run", transport):
+                patch.object(model_gateway, "USES_CLAUDE", True), patch.object(model_gateway, "claude_binary", return_value="test"), \
+                patch.object(live_claude, "run", transport):
             asyncio.run(video_chat.request_plan(self.turn))
         self.assertEqual(captured, [cloud])
         for text in ("镜头2专属制作记录", "第二镜口播", "原字幕2", self.target["id"], "把第二镜背景换成蓝色"):

@@ -220,7 +220,7 @@ package enum AIVideoGeneration {
         try process.run()
         let data = await Task.detached { output.fileHandleForReading.readDataToEndOfFile() }.value
         guard let report = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            throw AIVideoError.worker("无法读取 Codex 视频任务预检结果。")
+            throw AIVideoError.worker("无法读取 Claude 视频任务预检结果。")
         }
         return report
     }
@@ -282,7 +282,7 @@ package enum AIVideoGeneration {
         case "deepseek": modelName = "DeepSeek"
         case "openai": modelName = "GPT"
         case "custom": modelName = route?.model ?? "所选模型"
-        default: modelName = "Codex"
+        default: modelName = "Claude"
         }
         let job = fm.temporaryDirectory.appendingPathComponent("OKut-AIVideo-" + UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: job, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -335,8 +335,8 @@ package enum AIVideoGeneration {
                 if let event = ChatUsageEvent.fromWorkerLine(line) { await usage(event) }
                 else if line == "reading-reference" { await progress("\(modelName) 正在分析参考片段…") }
                 else if line == "drawing-picture" { await progress("\(modelName) 正在从空白画布绘制新视频…") }
-                else if line == "codex-task-running" { await progress("已启动 Codex，等待视频交付…") }
-                else if line == "codex-task-validating" { await progress("正在校验 Codex 交付的视频…") }
+                else if line == "codex-task-running" { await progress("已启动 Claude，等待视频交付…") }
+                else if line == "codex-task-validating" { await progress("正在校验 Claude 交付的视频…") }
                 else { message = String(line.prefix(450)) }
             }
             process.waitUntilExit()

@@ -46,7 +46,11 @@ struct AppSettingsView: View {
                     .tint(Style.gold)
             }
             Divider().overlay(Style.line)
-            UpdateSettings()
+            if AppUpdates.enabled { UpdateSettings() }
+            else {
+                Text("改版 OKut Claude：已关闭官方自动更新。")
+                    .font(.caption).foregroundStyle(Style.muted)
+            }
             Divider().overlay(Style.line)
             speechSettings
             Divider().overlay(Style.line)

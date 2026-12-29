@@ -39,7 +39,7 @@ final class CodexRecordingJobs {
     }
 
     func start(_ fields: MCPFields, directory: URL, canvas: Canvas, document: URL) throws -> [String: Any] {
-        guard !isRunning else { throw MCPToolError("当前已有后台 Codex 实录任务。") }
+        guard !isRunning else { throw MCPToolError("当前已有后台 Claude 实录任务。") }
         var payload = try CodexRecordingRequest(fields, canvas: canvas).values
         payload["parentPid"] = getpid()
         let id = UUID()
@@ -238,7 +238,7 @@ enum CodexRecordingWorker {
         var blockers: [String] = []
         if !screen { blockers.append("screenRecordingRequired") }
         if requiresInput && (!accessibility || !canPost) { blockers.append("accessibilityRequired") }
-        if executable == nil { blockers.append("codexMissing") }
+        if executable == nil { blockers.append("claudeMissing") }
         if script == nil { blockers.append("recordingComponentMissing") }
         var owner: [String: Any] = ["role": "okutRecordingWorker", "pid": getpid(), "parentPid": getppid(),
                                     "bundlePath": Bundle.main.bundleURL.path]
@@ -299,9 +299,9 @@ enum CodexRecordingWorker {
                     let diagnostic = try? read(backend)
                     info["backend"] = diagnostic
                     if diagnostic?["blocker"] as? String == "codexApprovalRequired" {
-                        update("blocked", error: "当前 Codex 策略要求批准录屏工具，后台任务未执行。")
+                        update("blocked", error: "当前 Claude 策略要求批准录屏工具，后台任务未执行。")
                     } else {
-                        update("failed", error: "后台 Codex 未触发录屏，可查看后台诊断。")
+                        update("failed", error: "后台 Claude 未触发录屏，可查看后台诊断。")
                     }
                     return
                 }

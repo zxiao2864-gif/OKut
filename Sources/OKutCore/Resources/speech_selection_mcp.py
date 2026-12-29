@@ -101,18 +101,18 @@ keep 按时间升序列出所有保留的连续原字格闭区间，相邻的合
 
 def check_result(result, cells, manuscript):
     if not isinstance(result, dict) or not isinstance(result.get("keep"), list):
-        raise ValueError("Codex 未返回有效选区，请重试。")
+        raise ValueError("模型未返回有效选区，请重试。")
     previous = -1
     for span in result["keep"]:
         if not isinstance(span, dict):
-            raise ValueError("Codex 返回的区间格式无效。")
+            raise ValueError("模型返回的区间格式无效。")
         start, end = span.get("start"), span.get("end")
         if (type(start) is not int or type(end) is not int or not previous < start <= end < len(cells)
                 or span.get("first") != cells[start] or span.get("last") != cells[end]):
-            raise ValueError("Codex 返回的范围与原字格不一致，请重试。")
+            raise ValueError("模型返回的范围与原字格不一致，请重试。")
         previous = end
     if not isinstance(result.get("corrections"), list) or not isinstance(result.get("breakBefore"), list):
-        raise ValueError("Codex 未返回完整的校字和断句信息。")
+        raise ValueError("模型未返回完整的校字和断句信息。")
     # Names and mixed-script edits must occur in the reference. Native Mandarin
     # phonetic validation handles short same-length Chinese edits outside the script.
     def reference_spelling(text):
@@ -375,7 +375,7 @@ async def serve():
                        "inputSchema": VARIANT_INPUT, "outputSchema": VARIANT_OUTPUT, "annotations": {"readOnlyHint": True}}]})
             elif method == "tools/call" and params.get("name") in (TOOL, VARIANT_TOOL):
                 if pending:
-                    reply(rid, error={"code": -32603, "message": "Codex 正在选字。"})
+                    reply(rid, error={"code": -32603, "message": "模型正在选字。"})
                 else:
                     task = asyncio.create_task(call(rid, params["name"], params.get("arguments")))
                     pending[rid] = task

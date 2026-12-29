@@ -128,7 +128,7 @@ enum OKutMCPTools {
             try fields.only("projectId", "windowId", "bundleId", "windowTitle")
             return try await ScreenRecordingTasks.preview(fields)
         case "start_recording_task":
-            guard !editor.codexRecordingJobs.isRunning else { throw MCPToolError("当前已有后台 Codex 实录任务。") }
+            guard !editor.codexRecordingJobs.isRunning else { throw MCPToolError("当前已有后台 Claude 实录任务。") }
             try fields.only("projectId", "windowId", "bundleId", "windowTitle", "pageURL", "launchApplication",
                             "description", "durationSeconds", "maximumWidth", "showCursor", "includeAudio", "actions")
             return try editor.recordingTasks.start(fields, directory: editor.mcpRecordingDirectory,

@@ -11,9 +11,12 @@ from fractions import Fraction
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from model_gateway import codex_binary, report_chat_usage, request_model
+from model_gateway import USES_CLAUDE, local_binary, report_chat_usage, request_model
 from project_context import local_edit, manuscript_excerpt
 from video_sound import CUE_INSTRUCTIONS, finish_sound
+
+
+ENGINE = "Claude" if USES_CLAUDE else "Codex"
 
 
 def executable(name):
@@ -29,13 +32,13 @@ def executable(name):
 
 def validate(path, brief, probe):
     if path.is_symlink() or not path.is_file():
-        raise ValueError("Codex 没有产出可用的 result.mp4。")
+        raise ValueError(ENGINE + " 没有产出可用的 result.mp4。")
     info = subprocess.check_output([probe, "-v", "error", "-select_streams", "v:0", "-show_entries",
                                     "stream=width,height,time_base,duration_ts,avg_frame_rate,nb_frames,start_pts:format=format_name",
                                     "-of", "json", str(path)], timeout=60)
     metadata = json.loads(info)
     if brief["mode"] == "codexTask" and "mp4" not in metadata.get("format", {}).get("format_name", "").split(","):
-        raise ValueError("Codex 的交付文件不是可用的 MP4。")
+        raise ValueError(ENGINE + " 的交付文件不是可用的 MP4。")
     streams = metadata["streams"]
     if not streams:
         raise ValueError("生成文件缺少视频轨。")
@@ -90,13 +93,13 @@ def read_reference(job, frames, rate, ffmpeg, env):
                    env, images=images, reply=notes, chat=(job / "chat-request.txt").is_file())
         observations = notes.read_text().strip() if notes.is_file() else ""
         if not observations:
-            raise ValueError("Codex 未能读出参考内容，请重试。")
+            raise ValueError(ENGINE + " 未能读出参考内容，请重试。")
         return observations
 
 
 def check_codex_task():
     paths, blockers = {}, []
-    for tool, locate in (("codex", codex_binary), ("ffmpeg", lambda: executable("ffmpeg")),
+    for tool, locate in ((ENGINE.lower(), local_binary), ("ffmpeg", lambda: executable("ffmpeg")),
                          ("ffprobe", lambda: executable("ffprobe"))):
         try:
             paths[tool] = locate()
@@ -124,7 +127,7 @@ def run_codex_video_task(job, brief):
                        "title": {"type": "string"}, "reason": {"type": "string"}},
     }), encoding="utf-8")
     prompt = f"""执行下方用户的视频任务。你负责使用当前会话中获准的工具完成操作和成片，遵守用户给出的范围及限制。
-这条任务不使用 Codex Computer Use。若用户要求真实画面或实录，交付实际取得的画面。
+这条任务不使用电脑操控功能。若用户要求真实画面或实录，交付实际取得的画面。
 权限、工具或目标缺失时停止并报告实际阻塞原因，包括失败的操作和错误；不要以模拟界面或合成素材替代实录，也不要绕过权限。
 将可播放成片写到当前任务目录的 result.mp4。规格为 {brief['width']}×{brief['height']}，恒定帧率
 {rate.numerator}/{rate.denominator}，从零开始共 {frames} 帧，FFmpeg 的 -video_track_timescale 和
@@ -139,13 +142,13 @@ def run_codex_video_task(job, brief):
     env["PATH"] = os.pathsep.join([str(Path(tools["ffmpeg"]).parent), env.get("PATH", os.defpath)])
     call_codex(job, prompt, env, reply=report, schema=schema, task="videoTask")
     if report.is_symlink() or not report.is_file() or report.stat().st_size > 16_384:
-        raise ValueError("Codex 没有返回可读的任务回执。")
+        raise ValueError(ENGINE + " 没有返回可读的任务回执。")
     outcome = json.loads(report.read_text(encoding="utf-8"))
     reason = " ".join(outcome["reason"].split())[:340]
     if outcome["status"] == "blocked":
-        raise CodexTaskBlocked(reason or "Codex 报告任务被阻塞，未给出详细原因。")
+        raise CodexTaskBlocked(reason or ENGINE + " 报告任务被阻塞，未给出详细原因。")
     if outcome["status"] != "completed":
-        raise ValueError(reason or "Codex 报告任务失败。")
+        raise ValueError(reason or ENGINE + " 报告任务失败。")
     print("codex-task-validating", flush=True)
     finish_sound(job, brief, tools["ffmpeg"], tools["ffprobe"])
     validate(job / "result.mp4", brief, tools["ffprobe"])

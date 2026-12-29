@@ -923,7 +923,7 @@ public struct Draft: Codable {
         guard let item = track(for: id)?.placements.first(where: { $0.id == id }),
               aiMedia(for: id) != nil, video.kind == .video, video.url != nil,
               video.canvas == renderCanvas, video.duration == item.clip.duration else { throw AIVideoError.invalidOutput }
-        let output = AICodexTaskOutput(mediaID: video.id, title: AIVideoSegment.cleanedTitle(title) ?? "Codex 视频")
+        let output = AICodexTaskOutput(mediaID: video.id, title: AIVideoSegment.cleanedTitle(title) ?? "Claude 视频")
         _ = editTrack(containing: id) { track, index in
             track.placements[index].clip.aiCodexTaskOutput = output
             return true

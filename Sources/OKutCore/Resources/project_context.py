@@ -163,7 +163,7 @@ def refresh(document):
             video = status.parent / "result.mp4"
             if info.get("status") == "completed" and video.is_file():
                 files = archive(root, document, {"id":job_id,"url":video.as_uri()})
-                assets.setdefault(job_id, {}).update(files, title="Codex 实录")
+                assets.setdefault(job_id, {}).update(files, title="后台实录")
                 recordings[-1]["asset"] = job_id
         history = [{k:t[k] for k in ("id","role","text","requestID","target","linkedClips","modelName","shots") if k in t} for t in turns]
         speech = draft.get("speechCut") or {}

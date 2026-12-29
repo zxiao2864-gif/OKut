@@ -27,7 +27,7 @@ CUE_INSTRUCTIONS = """按本镜实际动作配音效。请在任务目录写 sou
 {"cues":[{"frame":12,"kind":"click","query":"鼠标 点击 mouse click"}]}。
 frame 从本镜第 0 帧算，对准点击、移动、落定或反馈的实际时刻。由 OKut 在画面完成后按 query 先搜索当前草稿的音效库。
 kind 可用 click、typing、whoosh、pop、impact、chime、paper、tear、error。库中没有合适素材时，OKut 用 procedural-sfx 在本机生成独立 WAV。已提供特定的独立 WAV 时，可在对应 cue 的 fallbackWav 填写任务目录内的文件名，库里缺失时使用。
-result.mp4 只交付画面。每个动效音各写一条 cue，由 OKut 在音频时间线上分别放置。指定的库文件名填在 cue.file。用户只要库内素材时写 {"libraryOnly":true,"cues":[...]}，缺少匹配就留空。实录原声也应独立；Codex 实录自带的原声会单独分轨。用户明确要求不加音效时写 {"soundEffects":false}。"""
+result.mp4 只交付画面。每个动效音各写一条 cue，由 OKut 在音频时间线上分别放置。指定的库文件名填在 cue.file。用户只要库内素材时写 {"libraryOnly":true,"cues":[...]}，缺少匹配就留空。实录原声也应独立；后台实录自带的原声会单独分轨。用户明确要求不加音效时写 {"soundEffects":false}。"""
 
 
 def motion_frame(movie, brief, ffmpeg):

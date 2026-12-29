@@ -1,4 +1,4 @@
-"""Give the headless Codex job one scoped tool for the caller's approved real window capture."""
+"""Give the headless Claude job one scoped tool for the caller's approved real window capture."""
 
 import asyncio
 import json
@@ -78,15 +78,9 @@ def supervise(folder, codex):
     approved = request["recording"]
     diagnostics = folder / "backend.json"
     script = str(Path(__file__).resolve())
-    config = (
-        'mcp_servers.okut_recording.command="/usr/bin/python3"',
-        "mcp_servers.okut_recording.args=" + json.dumps(["-IB", script, "tool", str(folder)], ensure_ascii=False),
-        "mcp_servers.okut_recording.required=true",
-        'mcp_servers.okut_recording.enabled_tools=["record_approved_window"]',
-        'mcp_servers.okut_recording.tools.record_approved_window.approval_mode="approve"',
-        "mcp_servers.okut_recording.startup_timeout_sec=10",
-        "mcp_servers.okut_recording.tool_timeout_sec=360",
-    )
+    mcp = {"servers": {"okut_recording": {"type": "stdio", "command": "/usr/bin/python3",
+                                          "args": ["-IB", script, "tool", str(folder)]}},
+           "tools": ["mcp__okut_recording__" + TOOL]}
     # URLs and window titles are resolved by OKut locally and are not needed by the model.
     steps = [action["kind"] for action in approved["actions"]]
     brief = json.dumps({"description": approved["description"], "approvedActionKinds": steps,
@@ -132,7 +126,7 @@ def supervise(folder, codex):
     signal.signal(signal.SIGTERM, interrupt)
     signal.signal(signal.SIGINT, interrupt)
     try:
-        asyncio.run(request_model("recording", prompt, folder, configuration=config,
+        asyncio.run(request_model("recording", prompt, folder, mcp=mcp,
                                   on_start=started, on_event=handle))
         state.update(status="codex_finished", exitCode=0)
     except KeyboardInterrupt:

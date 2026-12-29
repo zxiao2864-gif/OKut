@@ -539,7 +539,7 @@ final class Editor {
         generatingAIVideos.insert(id)
         if mode == .codexTask {
             codexVideoTaskState[id] = .running
-            aiVideoStatus[id] = "正在检查 Codex 和视频校验工具…"
+            aiVideoStatus[id] = "正在检查 Claude 和视频校验工具…"
         } else {
             aiVideoStatus[id] = "正在准备片段…"
         }

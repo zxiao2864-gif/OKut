@@ -15,7 +15,7 @@ struct ChatModelSettingsView: View {
             Text("在视频对话输入 / 可以切换模型。每条任务从分析到制作都使用发送时选定的配置。")
                 .font(.caption).foregroundStyle(Style.muted)
             Divider()
-            Toggle("允许本机 Codex 制作 AI 视频时完全访问", isOn: $fullAccess)
+            Toggle("允许本机 Claude 制作 AI 视频时完全访问", isOn: $fullAccess)
                 .toggleStyle(.switch).controlSize(.small).tint(Style.gold)
             Text("默认只写入工作区。开启后，生成命令可以读写工作区外的文件，仅对可信项目开启。")
                 .font(.caption).foregroundStyle(Style.muted)
@@ -24,15 +24,15 @@ struct ChatModelSettingsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: profile.name)
-                        Text(verbatim: profile.provider == .deepseek ? profile.choices.map(\.model).joined(separator: " · ") : profile.model).font(.caption).foregroundStyle(Style.muted)
+                        Text(verbatim: profile.provider == .deepseek || profile.id == ChatModelProfile.local.id ? profile.choices.map(\.model).joined(separator: " · ") : profile.model).font(.caption).foregroundStyle(Style.muted)
                     }
                     Spacer()
                     if profile.id == ChatModelProfile.local.id {
-                        Button(connecting ? "正在连接…" : "连接本机 Codex") {
+                        Button(connecting ? "正在连接…" : "连接本机 Claude") {
                             connecting = true
                             Task {
                                 defer { connecting = false }
-                                do { try await library.connectLocal(); notice = "已连接本机 Codex，已设为默认模型。" }
+                                do { try await library.connectLocal(); notice = "已连接本机 Claude，已设为默认模型。" }
                                 catch { notice = error.localizedDescription }
                             }
                         }.disabled(connecting)

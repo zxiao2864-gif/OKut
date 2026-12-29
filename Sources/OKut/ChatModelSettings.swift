@@ -5,10 +5,24 @@ enum ChatProvider: String, Codable, CaseIterable, Identifiable {
     case local, openai, deepseek, custom
     var id: Self { self }
     var title: String {
-        switch self { case .local: "本机 Codex"; case .openai: "GPT API"; case .deepseek: "DeepSeek API"; case .custom: "自定义 API" }
+        switch self { case .local: "Claude（本机登录）"; case .openai: "GPT API"; case .deepseek: "DeepSeek API"; case .custom: "自定义 API" }
     }
     var defaultModel: String {
-        switch self { case .local: "gpt-6.2-sol"; case .openai: "gpt-5.4"; case .deepseek: "deepseek-flash"; case .custom: "" }
+        switch self { case .local: ClaudePreset.sonnet.id; case .openai: "gpt-5.4"; case .deepseek: "deepseek-flash"; case .custom: "" }
+    }
+}
+
+/// Aliases that Claude Code resolves to the newest model of each family.
+enum ClaudePreset: String, CaseIterable, Identifiable {
+    case sonnet, opus, haiku
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .sonnet: "Claude Sonnet（均衡）"
+        case .opus: "Claude Opus（最强，用量大）"
+        case .haiku: "Claude Haiku（最快）"
+        }
     }
 }
 
@@ -38,6 +52,7 @@ struct ChatModelChoice: Identifiable {
     let model: String
     var id: ID { ID(profile: profile.id, model: model) }
     var name: String {
+        if profile.id == ChatModelProfile.local.id, let preset = ClaudePreset(rawValue: model) { return preset.title }
         guard profile.provider == .deepseek else { return profile.name }
         let title = DeepSeekPreset(rawValue: model)?.title ?? model
         return profile.name == profile.provider.title ? title : profile.name + " · " + title
@@ -57,6 +72,7 @@ struct ChatModelProfile: Codable, Identifiable, Equatable {
     }
 
     var choices: [ChatModelChoice] {
+        if id == Self.local.id { return ClaudePreset.allCases.map { ChatModelChoice(profile: self, model: $0.id) } }
         guard provider == .deepseek else { return [preferredChoice] }
         let known = DeepSeekPreset.allCases.map { ChatModelChoice(profile: self, model: $0.id) }
         return known.contains { $0.id == preferredChoice.id } ? known : known + [preferredChoice]
@@ -171,6 +187,7 @@ final class ChatModelLibrary {
             process.waitUntilExit()
             if process.terminationStatus != 0 { throw AIVideoError.worker(String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) }
         }.value
-        makeDefault(ChatModelProfile.local.preferredChoice.id)
+        // Keep the Claude model that is already selected.
+        if choice(nil).profile.id != ChatModelProfile.local.id { makeDefault(ChatModelProfile.local.preferredChoice.id) }
     }
 }

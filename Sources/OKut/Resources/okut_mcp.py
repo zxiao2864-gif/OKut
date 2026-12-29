@@ -112,12 +112,12 @@ tools = [
          {"frame": frame}, ("frame",)),
     tool("recording_permissions", "Check macOS screen recording and accessibility permissions for OKut.", read=True),
     tool("codex_recording_preflight", "Check the actual OKut background recording process and its effective permissions. "
-         "This does not start Codex, open the target, take a screenshot, record, or send input.",
+         "This does not start Claude, open the target, take a screenshot, record, or send input.",
          {"requiresInput": boolean}, read=True),
     tool("list_codex_recording_windows", "List real on-screen windows from the native background recorder without sending input.", read=True),
-    tool("preview_codex_recording_window", "Take a still preview of one authorized window, without focusing it, starting Codex, or sending input.",
+    tool("preview_codex_recording_window", "Take a still preview of one authorized window, without focusing it, starting Claude, or sending input.",
          window, read=True),
-    tool("start_codex_recording", "Have the headless Codex job trigger one real local window recording. Only caller-approved "
+    tool("start_codex_recording", "Have the headless Claude job trigger one real local window recording. Only caller-approved "
          "pointer, key and Unicode text actions run. If no actions are given, capture is passive. Poll get_codex_recording. No timeline edits.",
          {**window, "description": string, "pageURL": string, "launchApplication": boolean,
           "durationSeconds": bounds(0.5, 300), "maximumWidth": schema("integer", minimum=320, maximum=7680),
@@ -145,10 +145,10 @@ tools = [
          ("message","provider","model"), ai=True),
     tool("resume_queued_chat", "Resume a queued video chat request interrupted by shutdown before acknowledgement, using its original turn, model and linked clips.",
          {"requestId": uuid}, ("requestId",), ai=True),
-    tool("adopt_ai_video", "Register a Codex-produced video already on the timeline as an AI segment in place, retaining its source, timing, keyframes and audio links.",
+    tool("adopt_ai_video", "Register an AI-produced video already on the timeline as an AI segment in place, retaining its source, timing, keyframes and audio links.",
          {**clip, "title": string, "prompt": string}, ("clipId",)),
-    tool("codex_video_preflight", "Check local Codex and FFmpeg dependencies without starting Codex or interacting with macOS targets.", read=True),
-    tool("generate_ai_video", "Start a local Codex video job. codexTask forwards the segment prompt as the exact user task and saves its "
+    tool("codex_video_preflight", "Check local Claude Code and FFmpeg dependencies without starting Claude or interacting with macOS targets.", read=True),
+    tool("generate_ai_video", "Start a local Claude video job. codexTask forwards the segment prompt as the exact user task and saves its "
          "validated result in the AI Video library. Poll get_ai_segment; codexTask results appear in codexTask.resultPath.",
          {**segment, "mode": enum("picture", "greenScreen", "codexTask")}, ("segmentId",), ai=True),
     tool("cancel_ai_video", "Cancel a running AI video job.", segment, ("segmentId",)),

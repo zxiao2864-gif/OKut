@@ -40,7 +40,7 @@ else
     cp "$binary_dir/OKut" "$app/Contents/MacOS/OKut"
 fi
 cp Sources/OKutCore/Resources/TimelineTiming.mov "$app/Contents/Resources/"
-cp Sources/OKutCore/Resources/{model_gateway,live_codex,stream_usage,video_chat,project_context,footage}.py "$app/Contents/Resources/"
+cp Sources/OKutCore/Resources/{model_gateway,live_claude,live_codex,stream_usage,video_chat,project_context,footage}.py "$app/Contents/Resources/"
 cp Sources/OKutCore/Resources/{make_ai_video,video_sound,procedural_sfx}.py "$app/Contents/Resources/"
 cp Sources/OKutCore/Resources/speech_selection_mcp.py "$app/Contents/Resources/"
 cp Sources/OKut/Resources/recognize_speech.py "$app/Contents/Resources/"

@@ -19,6 +19,8 @@ private final class DownloadProgress: NSObject, URLSessionDownloadDelegate, @unc
 
 @MainActor @Observable final class AppUpdates {
     static let shared = AppUpdates()
+    /// This modified build must not be replaced by the official release.
+    static let enabled = false
     private weak var workspace: DraftWorkspace?
     private let prefs = UserDefaults.standard
     private let target = Bundle.main.bundleURL
@@ -42,7 +44,7 @@ private final class DownloadProgress: NSObject, URLSessionDownloadDelegate, @unc
     @ObservationIgnored private var download: Task<Void, Never>?
 
     private init() {
-        if automatic, let data = prefs.data(forKey: "updates.catalog"), let candidate = try? UpdateRelease.parse(data),
+        if Self.enabled, automatic, let data = prefs.data(forKey: "updates.catalog"), let candidate = try? UpdateRelease.parse(data),
            candidate.isNewer(than: version, build: build), candidate.supports(ProcessInfo.processInfo.operatingSystemVersion) {
             release = candidate
         }
@@ -58,7 +60,7 @@ private final class DownloadProgress: NSObject, URLSessionDownloadDelegate, @unc
     }
 
     func check(manual: Bool = false) {
-        guard workspace != nil, !busy, ready == nil, build > 0 else { return }
+        guard Self.enabled, workspace != nil, !busy, ready == nil, build > 0 else { return }
         let now = Date()
         if !manual {
             guard automatic, ProcessInfo.processInfo.environment["OKUT_DRAFT_PATH"] == nil,

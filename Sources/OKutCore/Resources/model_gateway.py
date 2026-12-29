@@ -18,6 +18,11 @@ CHAT_KEY = os.environ.pop("OKUT_PROVIDER_KEY", None)
 DEFAULT_MODEL = "gpt-6.2-sol"
 # Set a single override to switch every feature, including speech and recording.
 MODEL_OVERRIDE = os.environ.get("OKUT_MODEL")
+# The Mac app uses Claude Code. The Windows preview keeps using Codex.
+USES_CLAUDE = os.name != "nt"
+CLAUDE_MODEL = "sonnet"
+CLAUDE_EFFORT = {"speech": "high", "chat": "high", "chatTasks": "low", "footage": "high",
+                 "video": "high", "videoTask": "high", "recording": "low"}
 PROFILES = {
     "speech": ("gpt-6.1-terra", "high", "read-only"),
     "chat": (DEFAULT_MODEL, "xhigh", "read-only"),
@@ -27,6 +32,20 @@ PROFILES = {
     "videoTask": (DEFAULT_MODEL, "xhigh", "workspace-write"),
     "recording": (None, None, "read-only"),
 }
+
+
+def claude_binary():
+    home = Path.home()
+    for path in (os.environ.get("OKUT_CLAUDE"), home / ".local/bin/claude", home / ".claude/local/claude",
+                 "/opt/homebrew/bin/claude", "/usr/local/bin/claude", home / ".npm-global/bin/claude",
+                 shutil.which("claude")):
+        if path and os.path.isfile(path) and os.access(path, os.X_OK):
+            return str(path)
+    raise ValueError("未找到 Claude Code，请先安装并登录，再重试。")
+
+
+def local_binary():
+    return claude_binary() if USES_CLAUDE else codex_binary()
 
 
 def codex_binary():
@@ -48,11 +67,11 @@ def codex_binary():
                  "/opt/homebrew/bin/codex", "/usr/local/bin/codex"):
         if path and os.path.isfile(path) and os.access(path, os.X_OK):
             return path
-    raise ValueError("未找到本机 Codex，请安装并登录后重试。")
+    raise ValueError("用其他 API 制作画面需要本机 Codex。也可以在模型配置中改用 Claude。")
 
 
 async def request_model(task, prompt, directory, *, schema=None, reply=None, images=(), env=None,
-                        configuration=(), on_event=None, on_start=None):
+                        configuration=(), mcp=None, on_event=None, on_start=None):
     document = (env or os.environ).get("OKUT_AI_DOCUMENT")
     if document and task not in ("footage", "chatTasks"):
         from project_context import handoff
@@ -60,6 +79,13 @@ async def request_model(task, prompt, directory, *, schema=None, reply=None, ima
         prompt = context + "\n\n当前任务\n" + prompt
         images = [*images, *previews]
     model, effort, sandbox = PROFILES[task]
+    route = os.environ if env is None else env
+    provider = route.get("OKUT_CHAT_PROVIDER", "local")
+    if USES_CLAUDE and provider == "local":
+        from live_claude import run as run_claude
+        return await run_claude(claude_binary(), task, prompt, directory,
+                                MODEL_OVERRIDE or route.get("OKUT_CHAT_MODEL") or CLAUDE_MODEL, CLAUDE_EFFORT[task],
+                                sandbox, schema, reply, images, env, on_event, mcp=mcp, on_start=on_start)
     model = MODEL_OVERRIDE or model
     if on_event is report_chat_usage or (task == "speech" and on_event is not None):
         from live_codex import run
@@ -241,11 +267,13 @@ async def structured_request(task, prompt, schema, *, on_event=None, images=()):
 
 if __name__ == "__main__":
     try:
-        binary = codex_binary()
+        binary = local_binary()
         if sys.argv[1:] == ["--check-local"]:
-            result = subprocess.run([binary, "login", "status"], capture_output=True, timeout=12)
+            check = ["auth", "status"] if USES_CLAUDE else ["login", "status"]
+            result = subprocess.run([binary, *check], capture_output=True, timeout=20)
             if result.returncode:
-                raise ValueError("请先在本机 Codex 完成登录，再点击连接。")
+                raise ValueError("请先在「终端」运行 claude 完成登录，再点击连接。" if USES_CLAUDE
+                                 else "请先在本机 Codex 完成登录，再点击连接。")
         else:
             print(binary)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
