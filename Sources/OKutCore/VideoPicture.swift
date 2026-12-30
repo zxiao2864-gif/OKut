@@ -102,7 +102,7 @@ struct PictureLayer: Sendable {
     }
 
     private func roundedMask(in bounds: CGRect, corners: PictureCorners) -> CIImage? {
-        let limit = min(bounds.width, bounds.height) / 2
+        let limit = Double(min(bounds.width, bounds.height) / 2)
         let radii = [corners.topLeft, corners.topRight, corners.bottomLeft, corners.bottomRight].map { min(limit, $0) }
         guard let largest = radii.max(), largest > 0 else { return nil }
 
