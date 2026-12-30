@@ -9,7 +9,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple silicon runners can be out of capacity. Either machine produces a universal app.
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +38,6 @@ jobs:
           hdiutil create -volname "OKut Claude" -srcfolder stage -format UDZO -ov out/OKut-Claude.dmg
       - uses: actions/upload-artifact@v7
         with:
-          name: OKut-Claude-Mac
+          name: OKut-Claude-Mac-${{ matrix.runner }}
           path: out/OKut-Claude.dmg
           if-no-files-found: error
