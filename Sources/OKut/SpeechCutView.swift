@@ -198,8 +198,7 @@ struct SpeechCutView: View {
                 Divider()
                 ForEach(Array(editor.draft.audioTracks.enumerated()), id: \.element.id) { index, track in
                     ForEach(track.placements) { clip in
-                        Button("A\(index + 1) · " + (editor.media(for: clip.clip.mediaID)?.fileName ?? "音频") +
-                               " · 时长 " + Style.duration(clip.clip.duration) + " · 起点 " + Style.duration(clip.position)) {
+                        Button(sourceTitle(clip, track: index)) {
                             if let source = editor.draft.speechCutSource(for: clip.id) { chooseSource(.clip(source)) }
                         }
                     }
@@ -270,29 +269,55 @@ struct SpeechCutView: View {
             }.font(.caption).foregroundStyle(Style.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 30, maximum: 36), spacing: 4)], alignment: .leading, spacing: 4) {
                 ForEach(phrase.glyphs) { glyph in
-                    let kept = selection.contains(glyph.id)
-                    Button { toggle(glyph.id, selected: selection) } label: {
-                        Text(SpeechAlignment.simplifiedChinese(glyph.text))
-                            .font(.system(size: 16, weight: kept ? .semibold : .regular))
-                            .lineLimit(1).minimumScaleFactor(0.45)
-                            .frame(maxWidth: .infinity, minHeight: 30)
-                            .foregroundStyle(kept ? Style.ink : Style.secondary)
-                            .background(kept ? Style.warm : Style.surface, in: RoundedRectangle(cornerRadius: 5))
-                            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(kept ? Style.gold : Style.line) }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(kept ? .isSelected : [])
-                    .background {
-                        GeometryReader { geometry in
-                            Color.clear.preference(key: SpeechGlyphFrames.self,
-                                                   value: [glyph.id: geometry.frame(in: .named(Self.glyphSpace))])
-                        }
-                    }
-                    .help(Style.duration(glyph.time.lowerBound) + " – " + Style.duration(glyph.time.upperBound) +
-                          (glyph.heard.map { " · 原识别：" + $0 } ?? ""))
+                    glyphButton(glyph, selection: selection)
                 }
             }
         }
+    }
+
+    private func sourceTitle(_ clip: PlacedClip, track index: Int) -> String {
+        let name: String = editor.media(for: clip.clip.mediaID)?.fileName ?? "音频"
+        let length: String = Style.duration(clip.clip.duration)
+        let start: String = Style.duration(clip.position)
+        return "A\(index + 1) · \(name) · 时长 \(length) · 起点 \(start)"
+    }
+
+    private func glyphHelp(_ glyph: SpeechCutGlyph) -> String {
+        let start: String = Style.duration(glyph.time.lowerBound)
+        let end: String = Style.duration(glyph.time.upperBound)
+        guard let heard = glyph.heard else { return "\(start) – \(end)" }
+        return "\(start) – \(end) · 原识别：\(heard)"
+    }
+
+    private func glyphLabel(_ glyph: SpeechCutGlyph, kept: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 5)
+        let weight: Font.Weight = kept ? .semibold : .regular
+        let text: Color = kept ? Style.ink : Style.secondary
+        let fill: Color = kept ? Style.warm : Style.surface
+        let border: Color = kept ? Style.gold : Style.line
+        return Text(SpeechAlignment.simplifiedChinese(glyph.text))
+            .font(.system(size: 16, weight: weight))
+            .lineLimit(1).minimumScaleFactor(0.45)
+            .frame(maxWidth: .infinity, minHeight: 30)
+            .foregroundStyle(text)
+            .background(fill, in: shape)
+            .overlay { shape.strokeBorder(border) }
+            .contentShape(Rectangle())
+    }
+
+    private func glyphButton(_ glyph: SpeechCutGlyph, selection: Set<Int>) -> some View {
+        let kept = selection.contains(glyph.id)
+        let traits: AccessibilityTraits = kept ? .isSelected : []
+        return Button { toggle(glyph.id, selected: selection) } label: { glyphLabel(glyph, kept: kept) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(traits)
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: SpeechGlyphFrames.self,
+                                           value: [glyph.id: geometry.frame(in: .named(Self.glyphSpace))])
+                }
+            }
+            .help(glyphHelp(glyph))
     }
 
     private func toggle(_ id: Int, selected: Set<Int>) {
