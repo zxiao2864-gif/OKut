@@ -116,12 +116,16 @@ enum JianyingProject {
             let t = clip.textStyle?.transform, v = clip.videoAdjustments
             let p = v?.position.value(at: tick)
             let opacity = clip.textStyle?.opacity ?? v?.opacityPercent(at: tick) ?? 100
-            return ["alpha": opacity / 100, "rotation": v?.rotation.value(at: tick) ?? 0,
-                    "flip": ["horizontal": false, "vertical": false],
-                    "scale": ["x": (t?.scale ?? v?.width.value(at: tick) ?? 100) / 100,
-                              "y": (t?.scale ?? v?.height.value(at: tick) ?? 100) / 100],
-                    "transform": ["x": 2 * (t?.x ?? p?.x ?? 0) / Double(timeline.canvas.width),
-                                  "y": -2 * (t?.y ?? p?.y ?? 0) / Double(timeline.canvas.height)]]
+            let rotation: Double = v?.rotation.value(at: tick) ?? 0
+            let width: Double = t?.scale ?? v?.width.value(at: tick) ?? 100
+            let height: Double = t?.scale ?? v?.height.value(at: tick) ?? 100
+            let x: Double = t?.x ?? p?.x ?? 0
+            let y: Double = t?.y ?? p?.y ?? 0
+            let flip: Object = ["horizontal": false, "vertical": false]
+            let scale: Object = ["x": width / 100, "y": height / 100]
+            let transform: Object = ["x": 2 * x / Double(timeline.canvas.width),
+                                     "y": -2 * y / Double(timeline.canvas.height)]
+            return ["alpha": opacity / 100, "rotation": rotation, "flip": flip, "scale": scale, "transform": transform]
         }
 
         var tracks: [Object] = []

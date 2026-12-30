@@ -317,6 +317,25 @@ final class DraftLibraryTests: XCTestCase {
         XCTAssertEqual(Set(try library.entries().map(\.url)), [first, next])
     }
 
+    func testProjectForChosenFilesIsCreatedBesideThem() throws {
+        let root = try temporaryFolder().resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = DraftLibrary(supportDirectory: root.appendingPathComponent("support"))
+        let files = ["口播.MOV", "柜子.jpg"].map { root.appendingPathComponent($0) }
+        for file in files { try Data([1]).write(to: file) }
+        let first = try library.createProject(for: files)
+        XCTAssertEqual(try library.load(first).name, "口播 草稿")
+        XCTAssertEqual(first.deletingLastPathComponent().deletingLastPathComponent().path, root.path)
+        XCTAssertEqual(try library.load(library.createProject(for: files)).name, "口播 草稿 2")
+        XCTAssertEqual(try Data(contentsOf: files[0]), Data([1]))
+        // Media stored inside an existing project gets a separate project next to it.
+        let nested = first.deletingLastPathComponent().appendingPathComponent("镜头.mp4")
+        try Data([1]).write(to: nested)
+        let sibling = try library.createProject(for: [nested])
+        XCTAssertEqual(sibling.deletingLastPathComponent().deletingLastPathComponent().path, root.path)
+        XCTAssertThrowsError(try library.createProject(for: []))
+    }
+
     func testFolderImportSkipsNestedDraftsAndRepairsOldFolderSnapshots() async throws {
         let root = try temporaryFolder().resolvingSymlinksInPath()
         let fm = FileManager.default

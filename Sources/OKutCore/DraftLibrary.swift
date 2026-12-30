@@ -105,6 +105,25 @@ public struct DraftLibrary {
         }
     }
 
+    /// Creates a project beside the first chosen item and names it after that item.
+    package func createProject(for media: [URL]) throws -> URL {
+        guard let first = media.first, first.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
+        let item = first.standardizedFileURL.resolvingSymlinksInPath()
+        var parent = item.deletingLastPathComponent()
+        if DraftStore.isProjectDirectory(parent) { parent = parent.deletingLastPathComponent() }
+        let base = item.deletingPathExtension().lastPathComponent + " 草稿"
+        var number = 1
+        while true {
+            let name = number == 1 ? base : "\(base) \(number)"
+            let directory = parent.appendingPathComponent(name, isDirectory: true)
+            do {
+                return try createProject(at: directory)
+            } catch let error as CocoaError where error.code == .fileWriteFileExists {
+                number += 1
+            }
+        }
+    }
+
     package func createProject(at requestedFolder: URL) throws -> URL {
         guard requestedFolder.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
         let directory = requestedFolder.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()

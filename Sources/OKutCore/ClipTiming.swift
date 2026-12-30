@@ -48,21 +48,29 @@ public struct ClipTimeMap {
             self.duration = 0
             return
         }
-        let bounds = [0] + (speed?.rate.keys.map(\.time).filter { 0 < $0 && $0 < sourceDuration } ?? []) + [sourceDuration]
+        var bounds: [Int64] = [0]
+        if let speed {
+            for key in speed.rate.keys where key.time > 0 && key.time < sourceDuration { bounds.append(key.time) }
+        }
+        bounds.append(sourceDuration)
         var points: [(source: Int64, output: Double)] = []
         var total = 0.0
         for (start, end) in zip(bounds, bounds.dropFirst()) {
             let firstRate = speed?.value(at: start) ?? 1
             let lastRate = speed?.value(at: end) ?? 1
-            let steps = firstRate == lastRate ? 1 : min(96, max(4, Int(ceil(Double(end - start) / 6000))))
+            let span: Int64 = end - start
+            let needed = Int((Double(span) / 6000).rounded(.up))
+            let steps: Int = firstRate == lastRate ? 1 : min(96, max(4, needed))
             var previous = start
             for index in 1...steps {
-                let next = start + (end - start) * Int64(index) / Int64(steps)
+                let next: Int64 = start + span * Int64(index) / Int64(steps)
                 guard next > previous else { continue }
-                let a = speed?.value(at: previous) ?? 1
-                let b = speed?.value(at: previous + (next - previous) / 2) ?? 1
-                let c = speed?.value(at: next) ?? 1
-                total += Double(next - previous) * (1 / a + 4 / b + 1 / c) / 6
+                let middle: Int64 = previous + (next - previous) / 2
+                let a: Double = speed?.value(at: previous) ?? 1
+                let b: Double = speed?.value(at: middle) ?? 1
+                let c: Double = speed?.value(at: next) ?? 1
+                let weight: Double = 1 / a + 4 / b + 1 / c
+                total += Double(next - previous) * weight / 6
                 points.append((next, total))
                 previous = next
             }

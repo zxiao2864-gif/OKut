@@ -2,6 +2,7 @@ import AppKit
 import Observation
 import OKutCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum DraftHomePreferences {
     static let returnAfterClosingKey = "home.returnAfterClosingDraft"
@@ -53,6 +54,21 @@ final class DraftWorkspace {
         guard editor == nil else { return false }
         do {
             return open(try library.createProject(in: directory))
+        } catch {
+            message = Editor.Message(title: "无法新建草稿", detail: error.localizedDescription)
+            return false
+        }
+    }
+
+    /// A single folder keeps the project inside it. Chosen files are imported into a new project beside them.
+    func createProject(from selection: [URL]) -> Bool {
+        guard editor == nil, let first = selection.first else { return false }
+        let isFolder = (try? first.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        if selection.count == 1 && isFolder { return createProject(in: first) }
+        do {
+            guard open(try library.createProject(for: selection)) else { return false }
+            editor?.importURLs(selection)
+            return true
         } catch {
             message = Editor.Message(title: "无法新建草稿", detail: error.localizedDescription)
             return false
@@ -267,15 +283,16 @@ struct DraftHomeView: View {
     private func chooseNewProjectLocation() {
         let panel = NSOpenPanel()
         panel.title = "新建草稿"
-        panel.message = "选择素材所在的文件夹。OKut 会在里面创建同名草稿。"
-        panel.canChooseFiles = false
+        panel.message = "直接选择视频、图片或音频（可多选），也可以选择存放素材的文件夹。"
+        panel.allowedContentTypes = [.movie, .video, .image, .audio]
+        panel.canChooseFiles = true
         panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true
         panel.prompt = "新建"
         panel.directoryURL = workspace.creationDirectory
         panel.canCreateDirectories = true
         panel.presentInKeyWindow { response in
-            if response == .OK, let directory = panel.url, workspace.createProject(in: directory) {
+            if response == .OK, workspace.createProject(from: panel.urls) {
                 openWindow(id: "editor")
             }
         }
