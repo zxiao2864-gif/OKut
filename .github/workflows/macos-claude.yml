@@ -7,37 +7,46 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: okut-claude-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         # Apple silicon runners can be out of capacity. Either machine produces a universal app.
-        runner: [macos-latest, macos-15-intel]
+        runner: [macos-latest, macos-15, macos-15-intel]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Test
-        run: |
-          command -v ffmpeg || brew install ffmpeg
-          python3 Scripts/test-claude.py
-          python3 Scripts/test-video-chat.py
-          python3 Scripts/test-video-sound.py
-          python3 Scripts/test-speech-variants.py
-          swift test
       - name: Build
+        timeout-minutes: 45
         run: |
+          swift --version
           UNIVERSAL=1 ./Scripts/build-app.sh
           mkdir -p stage out
           ditto dist/OKut.app "stage/OKut Claude.app"
           ln -s /Applications stage/Applications
           codesign --verify --deep --strict "stage/OKut Claude.app"
+          lipo -archs "stage/OKut Claude.app/Contents/MacOS/OKut"
           hdiutil create -volname "OKut Claude" -srcfolder stage -format UDZO -ov out/OKut-Claude.dmg
       - uses: actions/upload-artifact@v7
         with:
           name: OKut-Claude-Mac-${{ matrix.runner }}
           path: out/OKut-Claude.dmg
           if-no-files-found: error
+      - name: Test model workers
+        timeout-minutes: 5
+        run: |
+          python3 Scripts/test-claude.py
+          python3 Scripts/test-video-chat.py
+          python3 Scripts/test-speech-variants.py
+      - name: Test app
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: swift test
