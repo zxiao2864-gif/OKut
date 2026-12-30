@@ -185,7 +185,10 @@ final class ChatModelLibrary {
             try process.run()
             let data = output.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
-            if process.terminationStatus != 0 { throw AIVideoError.worker(String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) }
+            if process.terminationStatus != 0 {
+                let detail = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+                throw AIVideoError.worker(detail.isEmpty ? "无法检查 Claude。请确认已安装苹果命令行开发者工具，再重试。" : detail)
+            }
         }.value
         // Keep the Claude model that is already selected.
         if choice(nil).profile.id != ChatModelProfile.local.id { makeDefault(ChatModelProfile.local.preferredChoice.id) }

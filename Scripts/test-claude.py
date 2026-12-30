@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -93,6 +94,16 @@ class ClaudeTests(TestCase):
             self.request(FAKE_MODE="login")
         with self.assertRaisesRegex(ValueError, "Claude 请求失败"):
             self.request(FAKE_MODE="crash")
+
+    def test_connection_check_runs_the_way_the_app_starts_it(self):
+        script = Path(model_gateway.__file__).resolve()
+        def check(**env):
+            return subprocess.run([sys.executable, "-IB", str(script), "--check-local"], capture_output=True, text=True,
+                                  env={**os.environ, **self.env, **env})
+        self.assertEqual(check().returncode, 0)
+        signed_out = check(FAKE_EXIT="1")
+        self.assertEqual(signed_out.returncode, 1)
+        self.assertIn("登录", signed_out.stdout)
 
     def test_full_access_only_when_requested(self):
         args = live_claude.arguments("claude", "opus", "high", "danger-full-access", None, None)

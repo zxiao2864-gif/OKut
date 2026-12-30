@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+# OKut starts this file with -I, which leaves its folder out of the search path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stream_usage import LiveUsage, read_response
 
 # Change the provider/model routing here. Task permissions are independent of model choice.
