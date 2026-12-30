@@ -1221,7 +1221,8 @@ struct TimelineView: View {
                 layer.stroke(outline, with: .color(region.accent), lineWidth: 1.4)
                 let gripX = edge == .leading ? region.activeEdge + 4 : region.activeEdge - 6
                 if !isRoll, end - start >= 12, gripX + 2 > 0, gripX < size.width {
-                    let grip = Path(roundedRect: CGRect(x: gripX, y: (size.height - 14) / 2, width: 2, height: 14), cornerRadius: 1)
+                    let gripTop: CGFloat = (size.height - 14) / 2
+                    let grip = Path(roundedRect: CGRect(x: gripX, y: gripTop, width: 2, height: 14), cornerRadius: 1)
                     layer.stroke(grip, with: .color(.white.opacity(0.9)), lineWidth: 1.5)
                     layer.fill(grip, with: .color(Style.trimGrip))
                 }
@@ -1660,8 +1661,10 @@ struct TimelineView: View {
         }
         let maxX = max(0, contentEndX - viewport.width)
         var target = min(position.x, maxX)
-        if (previous.time != focus.time || previous.zoom != focus.zoom)
-            && (x < position.x || x > position.x + viewport.width - 18) {
+        let visibleEnd: CGFloat = position.x + viewport.width - 18
+        let moved: Bool = previous.time != focus.time || previous.zoom != focus.zoom
+        let outOfView: Bool = x < position.x || x > visibleEnd
+        if moved && outOfView {
             target = min(maxX, max(0, x - viewport.width * 0.2))
         }
 

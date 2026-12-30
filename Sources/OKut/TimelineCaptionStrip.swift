@@ -114,7 +114,8 @@ struct TimelineCaptionStrip: View {
                     let joined = joinedClips.contains(clip.id) ? joinedEdge : nil
                     let grips = [(TimelineClipEdge.leading, x + 4), (.trailing, x + width - 6)]
                     for (side, edge) in grips where side != joined {
-                        let shape = Path(roundedRect: CGRect(x: edge, y: (size.height - 14) / 2, width: 2, height: 14), cornerRadius: 1)
+                        let gripTop: CGFloat = (size.height - 14) / 2
+                        let shape = Path(roundedRect: CGRect(x: edge, y: gripTop, width: 2, height: 14), cornerRadius: 1)
                         grip.stroke(shape, with: .color(.white.opacity(0.9)), lineWidth: 1.5)
                         grip.fill(shape, with: .color(Style.trimGrip))
                     }
